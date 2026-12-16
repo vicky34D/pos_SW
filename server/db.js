@@ -473,6 +473,8 @@ function seedOrganizationData(orgId, shopName) {
     }
   }
 
+  syncMenuV2(orgId);
+
   // Seed default inventory
   const defaultInventory = [
     { name: 'Burger Buns', qty: 100, unit: 'pcs', alert: 20 },
@@ -513,6 +515,98 @@ function seedOrganizationData(orgId, shopName) {
   for (const item of defaultInventory) {
     insertInv.run(orgId, item.name, item.qty, item.unit, item.alert);
   }
+}
+
+// ===== MENU SYNC (Dec 2026 printed menu + Special Combos card) =====
+// One-time per org (guarded by a settings flag). Matches existing items by
+// name so order history / recipes stay linked; renames via `from`; adds the rest.
+const MENU_V2 = [
+  // CHICKEN / SNACKS
+  { name: 'Sandwich Chicken', price: 99, category: 'snacks', emoji: '🥪', desc: 'Grilled chicken sandwich' },
+  { name: 'Sandwich Veg', price: 79, category: 'snacks', emoji: '🥪', desc: 'Grilled veg sandwich' },
+  { name: 'Spring Roll (3pcs)', price: 69, category: 'snacks', emoji: '🌯', desc: '3 pieces' },
+  { name: 'Spring Roll (6pcs)', price: 129, category: 'snacks', emoji: '🌯', desc: '6 pieces' },
+  { name: 'Peri Peri Strips (4pcs)', price: 109, category: 'strips', emoji: '🍗', desc: '4 pieces' },
+  { name: 'Peri Peri Strips (6pcs)', price: 149, category: 'strips', emoji: '🍗', desc: '6 pieces' },
+  { name: 'Chicken Popcorn', price: 59, category: 'popcorn', emoji: '🍿', desc: 'Small' },
+  { name: 'Maxi Chicken Popcorn', price: 99, category: 'popcorn', emoji: '🍿', desc: 'Max' },
+  // MUST HAVES
+  { name: 'Aloo Tikki Burger', price: 69, category: 'burgers', emoji: '🍔', desc: 'Classic veg burger' },
+  { name: 'Zinger Burger', price: 79, category: 'burgers', emoji: '🍔', desc: 'Crispy zinger' },
+  { name: 'Momo Burger', price: 79, category: 'burgers', emoji: '🍔', desc: 'Momo-style fusion burger' },
+  { name: 'Make it a Meal', price: 79, category: 'combos', emoji: '🥤', desc: 'Add Fries + Cold Drink to any item' },
+  { name: 'Potato Nuggets Small', price: 59, category: 'snacks', emoji: '🥔' },
+  { name: 'Potato Nuggets Large', price: 109, category: 'snacks', emoji: '🥔' },
+  { name: 'Mozerella Sticks (5pcs)', price: 69, category: 'snacks', emoji: '🧀', desc: '5 pieces' },
+  { name: 'Mozerella Sticks (10pcs)', price: 129, category: 'snacks', emoji: '🧀', desc: '10 pieces' },
+  { from: 'Loaded Fries', name: 'Loaded Fries Small', price: 149, category: 'fries', emoji: '🍟', desc: 'Cheese & toppings' },
+  { name: 'Loaded Fries Large', price: 179, category: 'fries', emoji: '🍟', desc: 'Cheese & toppings' },
+  // MOMO
+  { name: 'Steam Chicken Momo', price: 69, category: 'momos', emoji: '🥟', desc: '5 pcs/plate' },
+  { name: 'Fried Chicken Momo', price: 79, category: 'momos', emoji: '🥟', desc: '5 pcs/plate' },
+  { name: 'Steam Veg Momo', price: 59, category: 'momos', emoji: '🥟', desc: '5 pcs/plate' },
+  { name: 'Fried Veg Momo', price: 69, category: 'momos', emoji: '🥟', desc: '5 pcs/plate' },
+  // FRIES
+  { name: 'Regular Fries', price: 49, category: 'fries', emoji: '🍟' },
+  { name: 'Fries Large', price: 79, category: 'fries', emoji: '🍟' },
+  { name: 'Peri Peri Fries Small', price: 79, category: 'fries', emoji: '🍟', desc: 'Peri peri seasoned' },
+  { name: 'Peri Peri Fries Large', price: 119, category: 'fries', emoji: '🍟', desc: 'Peri peri seasoned' },
+  // CHAI / COFFEE
+  { name: 'Chai Small', price: 15, category: 'drinks', emoji: '🍵' },
+  { name: 'Chai Large', price: 25, category: 'drinks', emoji: '🍵' },
+  { name: 'Adrak Chai', price: 30, category: 'drinks', emoji: '🍵' },
+  { name: 'Elaichi Chai', price: 30, category: 'drinks', emoji: '🍵' },
+  { name: 'Black Tea Small', price: 20, category: 'drinks', emoji: '🍵' },
+  { name: 'Black Tea Large', price: 30, category: 'drinks', emoji: '🍵' },
+  { name: 'Hot Coffee Small', price: 30, category: 'drinks', emoji: '☕' },
+  { name: 'Hot Coffee Large', price: 60, category: 'drinks', emoji: '☕' },
+  // MOCKTAILS
+  { name: 'Blue Lagoon', price: 69, category: 'mocktails', emoji: '🍹' },
+  { name: 'Masala Cold Drinks', price: 69, category: 'mocktails', emoji: '🥤' },
+  { name: 'Mint Mojito', price: 69, category: 'mocktails', emoji: '🍹' },
+  { name: 'Fresh Lime Soda', price: 69, category: 'mocktails', emoji: '🍋' },
+  { name: 'Orange Mojito', price: 69, category: 'mocktails', emoji: '🍹' },
+  { name: 'Mix & Match', price: 99, category: 'mocktails', emoji: '🍹' },
+  // COMBOS
+  { name: 'Saver Combo', price: 129, category: 'combos', emoji: '🎁', desc: 'Veg Burger (Aloo Tikki) + Regular Fries + Cold Drink' },
+  { name: 'Chicken Craver Combo', price: 159, category: 'combos', emoji: '🎁', desc: 'Smash Chicken Burger or Zinger Burger + Regular Fries + Cold Drink' },
+  { name: 'Buddy Combo', price: 249, category: 'combos', emoji: '🎁', desc: 'Any 2 Burgers + Small Fries + Cold Drink (1P)' },
+  { name: 'Family Snack Box', price: 399, category: 'combos', emoji: '🎁', desc: 'Peri Peri Strips (6pcs) + Chicken Popcorn + Sandwich + Fries' },
+  { name: 'Crunchy Chicken Box', price: 199, category: 'combos', emoji: '🎁', desc: 'Chicken Popcorn + Regular Fries + Fried Momo (4p) + Cold Drinks' },
+  { name: 'Momo Lover Combo', price: 139, category: 'combos', emoji: '🎁', desc: 'Steam/Fried Chicken Momo + Regular Fries + Cold Drink' },
+  { name: 'Veggie Snack Box', price: 149, category: 'combos', emoji: '🎁', desc: 'Mozzarella Cheese Sticks + Potato Nuggets + Regular Fries' },
+  { name: 'Signature Combo', price: 199, category: 'combos', emoji: '🎁', desc: 'Loaded Fries + Potato Nuggets + Cold Drinks' },
+  // SPECIAL COMBOS
+  { name: 'Meal for 1', price: 149, category: 'combos', emoji: '🍱', desc: '1 Pc Burger + Fries + Cold Drink' },
+  { name: 'Meal for 2', price: 299, category: 'combos', emoji: '🍱', desc: 'Any 2 Pc Burger + Fries + Cold Drink' },
+  { name: 'Value Combo', price: 149, category: 'combos', emoji: '🍱', desc: 'Veg+Non-Veg Platter: Chicken Popcorn + Fries/Potato Nuggets + Cold Drink' },
+];
+// Everything else is soft-deleted (history kept) EXCEPT biryani and cigarette items.
+const isBiryani = (cat, name) => cat === 'biryani' || cat === 'cigarettes' || /biry?iyani/i.test(name);
+
+function syncMenuV2(orgId) {
+  const flag = 'menu_sync_v3';
+  if (db.prepare('SELECT 1 FROM settings WHERE key = ? AND org_id = ?').get(flag, orgId)) return;
+  const find = db.prepare('SELECT id FROM menu_items WHERE org_id = ? AND lower(name) = lower(?) ORDER BY active DESC LIMIT 1');
+  const upd = db.prepare('UPDATE menu_items SET name = ?, price = ?, category = ?, emoji = ?, description = ?, active = 1 WHERE id = ?');
+  const ins = db.prepare('INSERT INTO menu_items (id, org_id, name, price, category, emoji, description) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const keep = new Set(MENU_V2.map(i => i.name.toLowerCase()));
+  const retire = db.prepare('UPDATE menu_items SET active = 0 WHERE id = ?');
+  db.transaction(() => {
+    for (const it of MENU_V2) {
+      const row = find.get(orgId, it.name) || (it.from && find.get(orgId, it.from));
+      if (row) {
+        upd.run(it.name, it.price, it.category, it.emoji, it.desc || '', row.id);
+      } else {
+        const id = 'seed_' + it.category + '_' + it.name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + orgId;
+        ins.run(id, orgId, it.name, it.price, it.category, it.emoji, it.desc || '');
+      }
+    }
+    for (const r of db.prepare('SELECT id, name, category FROM menu_items WHERE org_id = ? AND active = 1').all(orgId)) {
+      if (!keep.has(r.name.toLowerCase()) && !isBiryani(r.category, r.name)) retire.run(r.id);
+    }
+    db.prepare('INSERT OR IGNORE INTO settings (key, org_id, value) VALUES (?, ?, ?)').run(flag, orgId, '1');
+  })();
 }
 
 function ensureDefaultOrganization() {

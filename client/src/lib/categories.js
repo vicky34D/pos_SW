@@ -10,6 +10,7 @@ export const DEFAULT_CATEGORIES = [
   { id: 'wings', name: 'Wings', emoji: '🍗' },
   { id: 'momos', name: 'Momos', emoji: '🥟' },
   { id: 'combos', name: 'Combos', emoji: '🎁' },
+  { id: 'mocktails', name: 'Mocktails', emoji: '🍹' },
   { id: 'cigarettes', name: 'Cigarettes', emoji: '🚬' },
   { id: 'biryani', name: 'Biryani', emoji: '🍛' },
 ]
