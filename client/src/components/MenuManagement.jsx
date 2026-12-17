@@ -223,7 +223,7 @@ export default function MenuManagement({ showToast }) {
                   const catInfo = categoryOptions.find(c => c.id === item.category)
                   return (
                     <tr key={item.id}>
-                      <td style={{ textAlign: 'center', fontSize: '1.4rem' }}>{item.emoji}</td>
+                      <td style={{ textAlign: 'center', fontSize: '1.4rem' }}>{item.image ? <img src={item.image} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8, verticalAlign: 'middle' }} /> : item.emoji}</td>
                       <td><span className="fw-bold">{item.name}</span></td>
                       <td><span className="mgmt-item-category">{catInfo?.emoji} {catInfo?.name || item.category}</span></td>
                       <td style={{ color: 'var(--text-muted)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description || '—'}</td>

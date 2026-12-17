@@ -122,7 +122,7 @@ export default function OrderPanel({
               <div key={item.id} className="order-item-wrap">
                 <div className="order-item">
                   <div className="order-item-left">
-                    <span className="order-item-emoji">{item.emoji}</span>
+                    <span className="order-item-emoji">{item.image ? <img src={item.image} alt="" /> : item.emoji}</span>
                     <div className="order-item-details">
                       <div className="order-item-title">{item.name}</div>
                       <div className="order-item-meta">
