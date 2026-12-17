@@ -114,7 +114,11 @@ export default function PosView({ onAddToOrder, activeTable }) {
                 data-cat={item.category}
                 onClick={() => onAddToOrder(item)}
               >
-                <div className="pos-item-emoji">{item.emoji || '🍽️'}</div>
+                <div className={`pos-item-emoji${item.image ? ' has-img' : ''}`}>
+                  {item.image
+                    ? <img src={item.image} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} />
+                    : (item.emoji || '🍽️')}
+                </div>
                 <div className="pos-item-info">
                   <div className="pos-item-name" title={item.name}>{item.name}</div>
                   {item.description && <div className="pos-item-desc">{item.description}</div>}
